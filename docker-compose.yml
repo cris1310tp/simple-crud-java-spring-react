@@ -1,0 +1,54 @@
+name: p1-spring-react
+
+services:
+  db:
+    image: postgres:13-alpine
+    container_name: p1-postgres
+    environment:
+      POSTGRES_DB: simple_crud
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    volumes:
+      - p1_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d simple_crud"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    networks:
+      - p1-net
+    restart: always
+
+  backend:
+    build: ./simple-crud-api
+    container_name: p1-backend
+    ports:
+      - "8081:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/simple_crud?serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - p1-net
+    restart: always
+
+  frontend:
+    build: ./simple-crud-frontend
+    container_name: p1-frontend
+    ports:
+      - "3001:80"
+    depends_on:
+      - backend
+    networks:
+      - p1-net
+    restart: always
+
+volumes:
+  p1_pgdata:
+
+networks:
+  p1-net:
+    driver: bridge
